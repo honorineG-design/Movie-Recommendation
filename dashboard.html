@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - Movie Recommendations</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar"><a href="index.html" class="brand">&#x1F3AC; Movie Recommendations</a><div id="navLinks" class="nav-links"></div><div id="userMenu"></div></nav>
+<div class="container">
+  <h3 style="color:#f0f6fc;margin-bottom:16px;">&#x1F4CA; My Dashboard</h3>
+  <div class="row" id="dashStats"></div>
+  <div class="card" style="margin-top:8px;">
+    <div class="card-header">&#x1F3AC; Recommended For You</div>
+    <div id="personalRecs" class="movie-grid"></div>
+  </div>
+  <div class="card">
+    <div class="card-header">&#x2764;&#xFE0F; My Favorites</div>
+    <div id="favGrid" class="movie-grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));"></div>
+  </div>
+  <div class="card">
+    <div class="card-header">&#x2B50; Top Rated Movies</div>
+    <div id="topGrid" class="movie-grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));"></div>
+  </div>
+</div>
+<div class="footer">Movie Recommendation Web App &copy; 2026</div>
+<script src="js/app.js"></script>
+<script src="js/model_data.js"></script>
+<script src="js/model.js"></script>
+<script>
+if (!APP.requireAuth()) {}
+document.addEventListener('DOMContentLoaded', () => {
+  const cur = APP.getCurrent();
+  const favs = APP.getFavorites(cur.id);
+  const favMovies = favs.map(id => MOVIE.getById(id)).filter(Boolean);
+  const genreStats = {};
+  favMovies.forEach(m => m.genres.forEach(g => { genreStats[g] = (genreStats[g] || 0) + 1; }));
+  const topGenre = Object.entries(genreStats).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g]) => g).join(', ');
+  document.getElementById('dashStats').innerHTML = `
+    <div class="col-3"><div class="card stat-card" style="border-color:#f85149;"><div class="value" style="color:#f85149;">${favMovies.length}</div><div class="label">Favorites</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#58a6ff;"><div class="value" style="color:#58a6ff;">${Object.keys(genreStats).length}</div><div class="label">Genres</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#d29922;"><div class="value" style="color:#d29922;font-size:1.2rem;">${topGenre || 'N/A'}</div><div class="label">Top Genre</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#bc8cff;"><div class="value" style="color:#bc8cff;">${favMovies.reduce((s, m) => s + m.rating, 0) / (favMovies.length || 1)}</div><div class="label">Avg Rating</div></div></div>
+  `;
+  const recs = MOVIE.getPersonalized(favs, 12);
+  document.getElementById('personalRecs').innerHTML = favMovies.length === 0
+    ? '<div style="grid-column:1/-1;text-align:center;padding:30px;color:#8b949e;">Add favorites to get personalized recommendations</div>'
+    : (recs.length ? recs.map(m => MOVIE.renderMovieCard(m)).join('') : '<div style="grid-column:1/-1;text-align:center;padding:30px;color:#8b949e;">No recommendations yet</div>');
+  document.getElementById('favGrid').innerHTML = favMovies.length === 0
+    ? '<div style="grid-column:1/-1;text-align:center;padding:30px;color:#8b949e;">No favorites yet. <a href="movies.html" style="color:#58a6ff;">Browse movies</a></div>'
+    : favMovies.map(m => MOVIE.renderMovieCard(m)).join('');
+  document.getElementById('topGrid').innerHTML = MOVIE.getTopRated(10).map(m => MOVIE.renderMovieCard(m)).join('');
+});
+</script>
+</body>
+</html>

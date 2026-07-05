@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - Movie Recommendations</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar"><a href="index.html" class="brand">&#x1F3AC; Movie Recommendations</a><div id="navLinks" class="nav-links"><a href="index.html">Home</a></div></nav>
+<div class="container">
+  <div class="card login-form">
+    <h2>&#x1F464; Login</h2>
+    <div id="loginError" class="alert alert-danger" style="display:none;margin-bottom:12px;"></div>
+    <form id="loginForm">
+      <div class="form-group"><label>Username</label><input type="text" id="username" class="form-control" required placeholder="Enter username"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="password" class="form-control" required placeholder="Enter password"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;">Sign In</button>
+      <p style="text-align:center;margin-top:12px;color:#8b949e;font-size:0.85rem;">Demo: <strong>admin</strong> / <strong>admin123</strong> or <strong>viewer</strong> / <strong>pass123</strong></p>
+    </form>
+  </div>
+</div>
+<div class="footer">Movie Recommendation Web App &copy; 2026</div>
+<script src="js/app.js"></script>
+<script>
+function ensureDefaultUsers() {
+  let users = APP.getUsers();
+  if (!users.find(u => u.username === 'admin')) { users.push({ id: 'admin1', username: 'admin', password: 'admin123', role: 'admin', created_at: new Date().toISOString() }); }
+  if (!users.find(u => u.username === 'viewer')) { users.push({ id: 'viewer1', username: 'viewer', password: 'pass123', role: 'viewer', created_at: new Date().toISOString() }); }
+  APP.setUsers(users);
+}
+document.addEventListener('DOMContentLoaded', ensureDefaultUsers);
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const u = APP.getUsers().find(u => u.username === document.getElementById('username').value.trim() && u.password === document.getElementById('password').value.trim());
+  if (u) { APP.setCurrent({ id: u.id, username: u.username, role: u.role }); window.location.href = 'dashboard.html'; }
+  else { document.getElementById('loginError').textContent = 'Invalid credentials'; document.getElementById('loginError').style.display = 'block'; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browse Movies - Movie Recommendations</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar"><a href="index.html" class="brand">&#x1F3AC; Movie Recommendations</a><div id="navLinks" class="nav-links"></div><div id="userMenu"></div></nav>
+<div class="container">
+  <div class="row" style="align-items:center;margin-bottom:12px;">
+    <div class="col-4"><input type="text" id="searchBox" class="form-control" placeholder="&#x1F50D; Search by title, genre, or keyword..." oninput="doSearch()"></div>
+    <div class="col-3">
+      <select id="genreFilter" class="form-control" onchange="doSearch()">
+        <option value="">All Genres</option>
+      </select>
+    </div>
+    <div class="col-3">
+      <select id="sortBy" class="form-control" onchange="doSearch()">
+        <option value="rating">Sort by Rating</option>
+        <option value="year">Sort by Year</option>
+        <option value="title">Sort by Title</option>
+      </select>
+    </div>
+  </div>
+  <div id="movieGrid" class="movie-grid"></div>
+  <div class="alert alert-info" style="margin-top:12px;font-size:0.85rem;"><strong>&#x1F4DD; Student Task:</strong> Content-based filtering recommends items similar to what you like (using genre features). Collaborative filtering recommends what similar users liked. Our engine uses genre-based cosine similarity for content-based recommendations.</div>
+</div>
+<div class="footer">Movie Recommendation Web App &copy; 2026</div>
+<script src="js/app.js"></script>
+<script src="js/model_data.js"></script>
+<script src="js/model.js"></script>
+<script>
+const params = new URLSearchParams(window.location.search);
+const detailId = params.get('id');
+
+document.addEventListener('DOMContentLoaded', () => {
+  const sel = document.getElementById('genreFilter');
+  MODEL_DATA.genres.forEach(g => { const o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o); });
+  if (detailId !== null) { showDetail(parseInt(detailId)); }
+  else { doSearch(); }
+});
+
+function doSearch() {
+  const q = document.getElementById('searchBox').value.trim();
+  const genre = document.getElementById('genreFilter').value;
+  const sort = document.getElementById('sortBy').value;
+  let movies = q ? MOVIE.search(q) : [...MOVIE.getAll()];
+  if (genre) movies = movies.filter(m => m.genres.includes(genre));
+  if (sort === 'rating') movies.sort((a, b) => b.rating - a.rating);
+  else if (sort === 'year') movies.sort((a, b) => b.year - a.year);
+  else movies.sort((a, b) => a.title.localeCompare(b.title));
+  if (movies.length === 0) { document.getElementById('movieGrid').innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:#8b949e;">No movies found</div>'; return; }
+  document.getElementById('movieGrid').innerHTML = movies.map(m => MOVIE.renderMovieCard(m)).join('');
+}
+
+function showDetail(id) {
+  const m = MOVIE.getById(id);
+  if (!m) { document.getElementById('movieGrid').innerHTML = 'Movie not found'; return; }
+  const cur = APP.getCurrent();
+  const favs = cur ? APP.getFavorites(cur.id) : [];
+  const isFav = favs.includes(m.id);
+  const recs = MOVIE.getRecommendations(m.id, 12);
+  const genreColors = ['#f85149','#d29922','#3fb950','#58a6ff','#bc8cff','#f0883e'];
+  document.getElementById('movieGrid').innerHTML = `
+    <div style="grid-column:1/-1;">
+      <div class="movie-detail-header" style="display:flex;flex-wrap:wrap;gap:20px;">
+        <div style="width:120px;height:160px;background:linear-gradient(135deg,#f85149,#bc8cff);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:3rem;color:#fff;">&#x1F3AC;</div>
+        <div class="info" style="flex:1;"><h2>${m.title}</h2><div style="color:#8b949e;">${m.year} &middot; ${m.rating} &#x2B50;</div><div>${m.genres.map((g, i) => `<span class="mc-genre" style="background:${genreColors[i%genreColors.length]}22;color:${genreColors[i%genreColors.length]};border:1px solid ${genreColors[i%genreColors.length]};">${g}</span>`).join('')}</div><p style="color:#c9d1d9;margin-top:8px;">${m.description}</p></div>
+        <div style="text-align:right;">${cur ? `<button class="fav-btn" onclick="toggleFav(${m.id})" title="Toggle Favorite">${isFav ? '&#x2764;&#xFE0F;' : '&#x1F90D;'}</button>` : ''}</div>
+      </div>
+      <div style="margin-top:16px;"><h4 style="color:#f0f6fc;margin-bottom:8px;">&#x1F3AC; Similar Movies</h4><div class="movie-grid">${recs.map(r => MOVIE.renderMovieCard(r.movie)).join('')}</div></div>
+    </div>`;
+}
+
+function toggleFav(id) {
+  const cur = APP.getCurrent();
+  if (!cur) { alert('Login to save favorites'); return; }
+  APP.toggleFavorite(cur.id, id);
+  showDetail(id);
+}
+</script>
+</body>
+</html>

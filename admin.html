@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Movie Recommendations</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar"><a href="index.html" class="brand">&#x1F3AC; Movie Recommendations</a><div id="navLinks" class="nav-links"></div><div id="userMenu"></div></nav>
+<div class="container">
+  <h3 style="color:#f0f6fc;margin-bottom:16px;">&#x1F6E1;&#xFE0F; Admin Panel</h3>
+  <div class="row" id="adminStats"></div>
+  <div class="row" style="margin-top:12px;">
+    <div class="col-6"><div class="card"><div class="card-header">&#x1F465; Users</div><div id="usersBody" style="max-height:300px;overflow-y:auto;"></div></div></div>
+    <div class="col-6"><div class="card"><div class="card-header">&#x1F4CA; System Info</div><div id="sysInfo"></div></div></div>
+  </div>
+</div>
+<div class="footer">Movie Recommendation Web App &copy; 2026</div>
+<script src="js/app.js"></script>
+<script src="js/model_data.js"></script>
+<script>
+if (!APP.requireAdmin()) {}
+document.addEventListener('DOMContentLoaded', () => {
+  const users = APP.getUsers();
+  const allFavs = JSON.parse(localStorage.getItem('mov_favorites') || '{}');
+  const totalFavs = Object.values(allFavs).reduce((s, f) => s + f.length, 0);
+  document.getElementById('adminStats').innerHTML = `
+    <div class="col-3"><div class="card stat-card" style="border-color:#f85149;"><div class="value" style="color:#f85149;">${users.length}</div><div class="label">Users</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#58a6ff;"><div class="value" style="color:#58a6ff;">${MODEL_DATA.total_movies}</div><div class="label">Movies</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#d29922;"><div class="value" style="color:#d29922;">${MODEL_DATA.genres.length}</div><div class="label">Genres</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#bc8cff;"><div class="value" style="color:#bc8cff;">${totalFavs}</div><div class="label">Total Favorites</div></div></div>
+  `;
+  document.getElementById('usersBody').innerHTML = `<table><thead><tr><th>Username</th><th>Role</th><th>Favorites</th></tr></thead><tbody>${
+    users.map(u => `<tr><td><small>${u.username}</small></td><td><span class="badge ${u.role==='admin'?'badge-warning':'badge-info'}">${u.role}</span></td><td><small>${(allFavs[u.id] || []).length}</small></td></tr>`).join('')
+  }</tbody></table>`;
+  const genreCounts = {};
+  MODEL_DATA.movies.forEach(m => m.genres.forEach(g => { genreCounts[g] = (genreCounts[g] || 0) + 1; }));
+  const topGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([g, c]) => `${g} (${c})`).join(', ');
+  document.getElementById('sysInfo').innerHTML = `<div style="color:#8b949e;font-size:0.9rem;line-height:1.8;">
+    <div>Engine: <strong style="color:#f0f6fc;">Content-Based Filtering</strong></div>
+    <div>Similarity: <strong style="color:#f0f6fc;">Cosine Similarity on Genre Vectors</strong></div>
+    <div>Top Genres: <strong style="color:#f0f6fc;">${topGenres}</strong></div>
+    <div>Avg Rating: <strong style="color:#f0f6fc;">${(MODEL_DATA.movies.reduce((s, m) => s + m.rating, 0) / MODEL_DATA.total_movies).toFixed(2)}</strong></div>
+    <div>Oldest: <strong style="color:#f0f6fc;">${Math.min(...MODEL_DATA.movies.map(m => m.year))}</strong> &middot; Newest: <strong style="color:#f0f6fc;">${Math.max(...MODEL_DATA.movies.map(m => m.year))}</strong></div>
+  </div>`;
+});
+</script>
+</body>
+</html>
